@@ -1,0 +1,1898 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jireh World | Panel de Administración</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'media',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            DEFAULT: 'var(--brand-primary)',
+                            hover: 'var(--brand-hover)',
+                            light: 'var(--brand-light)',
+                            dark: 'var(--brand-dark)',
+                        },
+                        page: 'var(--bg-page)',
+                        card: 'var(--bg-card)',
+                        input: 'var(--bg-input)',
+                        main: 'var(--text-primary)',
+                        muted: 'var(--text-muted)',
+                        line: 'var(--color-border)',
+                        success: 'var(--color-green)',
+                        danger: 'var(--color-red)',
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../main.js" defer></script>
+    <link rel="icon" href="../img/logoJirehWorld-sin.png">
+    <link rel="stylesheet" href="../ecomerce/css/style.css">
+
+</head>
+<body class="bg-page text-main antialiased min-h-screen flex flex-col justify-between relative">
+
+    <!-- CONTENEDOR DE NOTIFICACIONES TOAST (IN-PAGE) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-3 pointer-events-none max-w-sm w-full px-4"></div>
+
+    <!-- MODAL DE CONFIRMACIÓN DE ELIMINACIÓN DEFINITIVA DE PRODUCTO -->
+    <div id="deleteProductConfirmModal" class="fixed inset-0 bg-black/60 z-[110] flex items-center justify-center p-4 hidden backdrop-blur-sm">
+        <div class="bg-card w-full max-w-sm rounded-2xl p-6 shadow-2xl relative border border-danger/30 text-main text-center">
+            <div class="w-12 h-12 bg-danger/10 text-danger rounded-full flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+            </div>
+            
+            <h3 class="text-base font-bold text-main mb-1">¿Eliminar producto definitivamente?</h3>
+            <p class="text-xs text-muted mb-6 leading-relaxed">
+                Estás a punto de borrar "<span id="deleteProductNameText" class="font-bold text-main"></span>". Esta acción eliminará el producto y todas sus tallas registradas permanentemente.
+            </p>
+
+            <div class="flex gap-3">
+                <button type="button" onclick="closeDeleteProductConfirmModal()" class="w-1/2 bg-input hover:bg-line/40 text-main py-2.5 rounded-xl text-xs font-semibold transition-colors">
+                    Cancelar
+                </button>
+                <button type="button" id="btnConfirmDeleteProduct" onclick="executeFullProductDeletion()" class="w-1/2 bg-danger hover:bg-red-600 text-white py-2.5 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-2">
+                    <span>Sí, eliminar todo</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE CONFIRMACIÓN DE ELIMINACIÓN DE CATEGORÍA -->
+    <div id="deleteCatModal" class="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4 hidden backdrop-blur-sm">
+        <div class="bg-card w-full max-w-sm rounded-2xl p-6 shadow-xl relative border border-line text-main text-center">
+            <div class="w-12 h-12 bg-danger/10 text-danger rounded-full flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+            </div>
+            
+            <h3 class="text-base font-bold text-main mb-1">¿Eliminar categoría?</h3>
+            <p class="text-xs text-muted mb-6 leading-relaxed">
+                Estás a punto de borrar la categoría "<span id="deleteCatName" class="font-bold text-main"></span>". Los productos asociados pasarán a estar bajo la categoría "Sin categoría".
+            </p>
+
+            <div class="flex gap-3">
+                <button type="button" onclick="closeDeleteCatModal()" class="w-1/2 bg-input hover:bg-line/40 text-main py-2.5 rounded-xl text-xs font-semibold transition-colors">
+                    Cancelar
+                </button>
+                <button type="button" id="confirmDeleteCatBtn" onclick="confirmDeleteCategory()" class="w-1/2 bg-danger hover:bg-red-600 text-white py-2.5 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-2">
+                    <span>Sí, eliminar</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE GESTIÓN Y CREACIÓN DE CATEGORÍAS -->
+    <div id="categoryModal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden backdrop-blur-sm">
+        <div class="bg-card w-full max-w-2xl rounded-2xl p-6 shadow-xl relative border border-line text-main max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-line">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="folder-plus" class="w-5 h-5 text-brand"></i>
+                    <div>
+                        <h2 class="text-base font-bold text-main">Gestión de Categorías</h2>
+                        <p class="text-xs text-muted mt-0.5">Crea o elimina etiquetas de clasificación. Eliminar una categoría reasignará sus productos a "Sin categoría".</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="loadCategoriesAdminList()" class="p-2 text-muted hover:text-brand transition-colors bg-input rounded-xl border border-line" title="Actualizar Categorías">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    </button>
+                    <button type="button" onclick="closeCategoryModal()" class="p-2 text-muted hover:text-main transition-colors bg-input rounded-xl border border-line" title="Cerrar">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- FORMULARIO CREAR CATEGORÍA -->
+            <form id="addCategoryForm" onsubmit="handleAddCategory(event)" class="flex flex-col sm:flex-row gap-3 mb-6">
+                <input type="text" id="catNameInput" required placeholder="Nombre de la categoría (Ej. Chaquetas, Calzado, Accesorio)" class="flex-1 px-3.5 py-2.5 bg-input border border-line rounded-xl text-xs text-main focus:outline-none focus:border-brand">
+                <button type="submit" id="btnSaveCat" class="bg-brand hover:bg-brand-hover text-white px-5 py-2.5 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-2 shadow-sm">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Guardar Categoría</span>
+                </button>
+            </form>
+
+            <!-- LISTA DE CATEGORÍAS EXISTENTES -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead>
+                        <tr class="border-b border-line text-muted">
+                            <th class="pb-2 font-semibold">Nombre</th>
+                            <th class="pb-2 font-semibold">Slug (Identificador)</th>
+                            <th class="pb-2 font-semibold text-right">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="categoriesListTable" class="divide-y divide-line/50">
+                        <tr>
+                            <td colspan="3" class="py-4 text-center text-muted">Cargando categorías...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE GESTIÓN Y CREACIÓN/ELIMINACIÓN DE TALLAS GLOBALES -->
+    <div id="sizesModal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden backdrop-blur-sm">
+        <div class="bg-card w-full max-w-2xl rounded-2xl p-6 shadow-xl relative border border-line text-main max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-line">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="ruler" class="w-5 h-5 text-brand"></i>
+                    <div>
+                        <h2 class="text-base font-bold text-main">Gestión de Tallas Globales</h2>
+                        <p class="text-xs text-muted mt-0.5">Agrega nuevas tallas o elimina las existentes registradas en la base de datos.</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="loadSizesAdminList()" class="p-2 text-muted hover:text-brand transition-colors bg-input rounded-xl border border-line" title="Actualizar Tallas">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    </button>
+                    <button type="button" onclick="closeSizesModal()" class="p-2 text-muted hover:text-main transition-colors bg-input rounded-xl border border-line" title="Cerrar">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- FORMULARIO CREAR TALLA -->
+            <form id="addSizeForm" onsubmit="handleAddSize(event)" class="flex flex-col sm:flex-row gap-3 mb-6">
+                <input type="text" id="sizeNameInput" required placeholder="Nombre de la talla (Ej. S, M, L, XL, 38, Unique)" class="flex-1 px-3.5 py-2.5 bg-input border border-line rounded-xl text-xs text-main focus:outline-none focus:border-brand">
+                <button type="submit" id="btnSaveSize" class="bg-brand hover:bg-brand-hover text-white px-5 py-2.5 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-2 shadow-sm">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Guardar Talla</span>
+                </button>
+            </form>
+
+            <!-- LISTA DE TALLAS EXISTENTES -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead>
+                        <tr class="border-b border-line text-muted">
+                            <th class="pb-2 font-semibold">ID</th>
+                            <th class="pb-2 font-semibold">Nombre de la Talla</th>
+                            <th class="pb-2 font-semibold">Fecha de Creación</th>
+                            <th class="pb-2 font-semibold text-right">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sizesListTable" class="divide-y divide-line/50">
+                        <tr>
+                            <td colspan="4" class="py-4 text-center text-muted">Cargando tallas...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL AUXILIAR: AGREGAR NUEVAS TALLAS A UN PRODUCTO ESPECÍFICO -->
+    <div id="addProductSizesModal" class="fixed inset-0 bg-black/60 z-[60] flex items-center justify-center p-4 hidden backdrop-blur-sm">
+        <div class="bg-card w-full max-w-xl rounded-2xl p-6 shadow-2xl relative border border-line text-main max-h-[90vh] overflow-y-auto space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-line">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="ruler" class="w-5 h-5 text-brand"></i>
+                    <div>
+                        <h3 class="text-base font-bold text-main">Agregar Tallas al Producto</h3>
+                        <p class="text-xs text-muted mt-0.5">Selecciona las tallas y define su stock inicial para este producto.</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeAddProductSizesModal()" class="p-2 text-muted hover:text-main transition-colors bg-input rounded-xl border border-line">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Opción para registrar una nueva talla global si no existe -->
+            <div class="p-3 bg-input/40 rounded-xl border border-line flex flex-col sm:flex-row gap-2 items-center">
+                <input type="text" id="quickNewSizeInput" placeholder="¿Nueva talla? Ej. XXL, 42" class="flex-1 w-full px-3 py-2 bg-input border border-line rounded-xl text-xs text-main focus:outline-none focus:border-brand">
+                <button type="button" onclick="handleQuickCreateSize()" class="w-full sm:w-auto bg-brand hover:bg-brand-hover text-white px-4 py-2 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 shadow-sm">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    <span>Crear y Añadir</span>
+                </button>
+            </div>
+
+            <!-- Contenedor con checkboxes artificiales idéntico al de creación de productos -->
+            <div class="space-y-2">
+                <label class="block text-xs font-semibold text-main">Tallas Globales Disponibles (Haz clic para activar)</label>
+                <div id="addProductSizesContainer" class="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-60 overflow-y-auto p-1">
+                    <!-- Se inyectan dinámicamente -->
+                </div>
+            </div>
+
+            <div class="flex gap-3 pt-2">
+                <button type="button" onclick="closeAddProductSizesModal()" class="w-1/2 bg-input hover:bg-line/40 text-main py-2.5 rounded-xl text-xs font-semibold transition-colors">
+                    Cancelar
+                </button>
+                <button type="button" onclick="executeSaveProductNewSizes()" class="w-1/2 bg-brand hover:bg-brand-hover text-white py-2.5 rounded-xl text-xs font-semibold transition-colors shadow-sm flex items-center justify-center gap-2">
+                    <i data-lucide="check" class="w-4 h-4"></i>
+                    <span>Guardar Tallas en Producto</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE ASIGNAR / QUITAR CATEGORÍA -->
+    <div id="assignCategoryModal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden backdrop-blur-sm">
+        <div class="bg-card w-full max-w-lg rounded-2xl p-6 shadow-xl relative border border-line text-main max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-line">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="tag" class="w-5 h-5 text-brand"></i>
+                    <div>
+                        <h2 class="text-base font-bold text-main">Gestionar Categoría de Producto</h2>
+                        <p class="text-xs text-muted mt-0.5">Asigna una nueva categoría o remuévela dejando el producto como "Sin categoría".</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeAssignCategoryModal()" class="p-2 text-muted hover:text-main transition-colors bg-input rounded-xl border border-line">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form id="assignCategoryForm" onsubmit="handleAssignCategory(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-main mb-1.5">Producto</label>
+                    <select id="assignProductId" required onchange="updateCurrentCategoryPreview()" class="w-full px-3.5 py-2.5 bg-input border border-line rounded-xl text-xs text-main focus:outline-none focus:border-brand">
+                        <option value="">Cargando productos...</option>
+                    </select>
+                    <p id="currentCategoryText" class="text-[11px] text-brand font-medium mt-1">Categoría actual: --</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-main mb-1.5">Nueva Categoría</label>
+                    <select id="assignNewCategory" class="w-full px-3.5 py-2.5 bg-input border border-line rounded-xl text-xs text-main focus:outline-none focus:border-brand">
+                        <option value="">Cargando categorías...</option>
+                    </select>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                    <button type="button" id="btnRemoveCategory" onclick="handleRemoveCategoryFromProduct()" class="w-full sm:w-1/2 bg-danger/10 hover:bg-danger/20 text-danger border border-danger/30 py-2.5 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-2">
+                        <i data-lucide="tag-off" class="w-4 h-4"></i>
+                        <span>Quitar Categoría</span>
+                    </button>
+
+                    <button type="submit" id="btnSaveAssignCategory" class="w-full sm:w-1/2 bg-brand hover:bg-brand-hover text-white py-2.5 rounded-xl text-xs font-semibold transition-colors shadow-sm flex items-center justify-center gap-2">
+                        <i data-lucide="check-circle" class="w-4 h-4"></i>
+                        <span>Guardar Categoría</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL DE AJUSTE DE INVENTARIOS Y ELIMINACIÓN -->
+    <div id="stockModal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden backdrop-blur-sm">
+        <div class="bg-card w-full max-w-2xl rounded-2xl p-6 shadow-xl relative border border-line text-main max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-6 pb-4 border-b border-line">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="boxes" class="w-5 h-5 text-brand"></i>
+                    <div>
+                        <h2 class="text-base font-bold text-main">Gestión de Inventario y Productos</h2>
+                        <p class="text-xs text-muted mt-0.5">Suma, descuenta stock o elimina completamente prendas registradas.</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="loadProductsForDeductSelect()" class="p-2 text-muted hover:text-brand transition-colors bg-input rounded-xl border border-line" title="Actualizar Lista">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    </button>
+                    <button type="button" onclick="closeStockModal()" class="p-2 text-muted hover:text-main transition-colors bg-input rounded-xl border border-line" title="Cerrar">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Pestañas de Operación -->
+            <div class="flex bg-input p-1 rounded-xl mb-5 max-w-md">
+                <button type="button" id="tabModeDeduct" onclick="setStockOperation('deduct')" class="flex-1 py-1.5 text-xs font-bold rounded-lg transition-all bg-card text-brand shadow-sm">
+                    - Descontar
+                </button>
+                <button type="button" id="tabModeAdd" onclick="setStockOperation('add')" class="flex-1 py-1.5 text-xs font-medium text-muted rounded-lg transition-all hover:text-main">
+                    + Sumar Stock
+                </button>
+                <button type="button" id="tabModeDelete" onclick="setStockOperation('delete')" class="flex-1 py-1.5 text-xs font-medium text-danger/80 rounded-lg transition-all hover:text-danger hover:bg-danger/10">
+                    🗑️ Eliminar Producto
+                </button>
+            </div>
+
+            <!-- FORMULARIO: SUMAR / RESTAR STOCK -->
+            <form id="deductStockForm" onsubmit="handleStockAdjustment(event)" class="space-y-4">
+                <input type="hidden" id="stockOperationMode" value="deduct">
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                    <div class="flex flex-col">
+                        <label class="block text-xs font-semibold text-main mb-1.5 h-4 flex items-center">Producto</label>
+                        <select id="deductProductId" required onchange="updateDeductSizesDropdown()" class="w-full px-3.5 py-2.5 bg-input border border-line rounded-xl text-xs text-main focus:outline-none focus:border-brand h-[42px]">
+                            <option value="">Cargando productos...</option>
+                        </select>
+                    </div>
+
+                    <div class="flex flex-col">
+                        <div class="flex justify-between items-center mb-1.5 h-4">
+                            <label class="block text-xs font-semibold text-main">Talla</label>
+                            <button type="button" onclick="openAddProductSizesModal()" class="text-[10px] text-brand font-bold hover:underline flex items-center gap-1" title="Añadir nuevas tallas a este producto">
+                                <i data-lucide="plus-circle" class="w-3 h-3"></i> Añadir tallas
+                            </button>
+                        </div>
+                        <select id="deductSize" required onchange="updateDeductStockPreview()" class="w-full px-3.5 py-2.5 bg-input border border-line rounded-xl text-xs text-main focus:outline-none focus:border-brand h-[42px]">
+                            <option value="">Selecciona un producto</option>
+                        </select>
+                    </div>
+
+                    <div class="flex flex-col">
+                        <div class="flex justify-between items-center mb-1.5 h-4">
+                            <label id="lblQuantity" class="block text-xs font-semibold text-main">Cantidad a Descontar</label>
+                            <span id="currentStockPreview" class="text-[10px] text-brand font-bold">Stock actual: --</span>
+                        </div>
+                        <input type="number" id="deductQuantity" min="1" value="1" required class="w-full px-3.5 py-2.5 bg-input border border-line rounded-xl text-xs text-main focus:outline-none focus:border-brand h-[42px]">
+                    </div>
+                </div>
+
+                <button type="submit" id="btnDeductStock" class="w-full bg-danger hover:bg-danger/90 text-white py-2.5 rounded-xl text-xs font-semibold transition-colors shadow-sm flex items-center justify-center gap-2">
+                    <i id="btnStockIcon" data-lucide="minus-circle" class="w-4 h-4"></i>
+                    <span id="btnStockText">Descontar del Inventario</span>
+                </button>
+            </form>
+
+            <!-- VISTA: ELIMINACIÓN COMPLETA -->
+            <div id="deleteProductContainer" class="hidden space-y-4">
+                <div class="p-4 bg-danger/10 border border-danger/20 rounded-xl">
+                    <p class="text-xs text-danger font-medium leading-relaxed">
+                        ⚠️ <strong>Atención:</strong> Esta opción borrará permanentemente el producto completo de la base de datos junto con todo su registro de inventario por talla.
+                    </p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-main mb-1.5">Selecciona el producto a eliminar</label>
+                    <select id="deleteSelectProductId" class="w-full px-3.5 py-2.5 bg-input border border-line rounded-xl text-xs text-main focus:outline-none focus:border-danger">
+                        <option value="">Cargando productos...</option>
+                    </select>
+                </div>
+
+                <button type="button" onclick="promptDeleteProductConfirmation()" class="w-full bg-danger hover:bg-red-600 text-white py-2.5 rounded-xl text-xs font-semibold transition-colors shadow-sm flex items-center justify-center gap-2">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    <span>Eliminar Producto Completo</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE CONFIRMACIÓN DE ELIMINACIÓN DEFINITIVA DE TALLA -->
+    <div id="deleteSizeConfirmModal" class="fixed inset-0 bg-black/60 z-[110] flex items-center justify-center p-4 hidden backdrop-blur-sm">
+        <div class="bg-card w-full max-w-sm rounded-2xl p-6 shadow-2xl relative border border-danger/30 text-main text-center">
+            <div class="w-12 h-12 bg-danger/10 text-danger rounded-full flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+            </div>
+            
+            <h3 class="text-base font-bold text-main mb-1">¿Eliminar talla definitivamente?</h3>
+            <p class="text-xs text-muted mb-6 leading-relaxed">
+                Estás a punto de borrar la talla "<span id="deleteSizeNameText" class="font-bold text-main"></span>". Esta acción eliminará el registro de la talla permanentemente de la base de datos.
+            </p>
+
+            <div class="flex gap-3">
+                <button type="button" onclick="closeDeleteSizeConfirmModal()" class="w-1/2 bg-input hover:bg-line/40 text-main py-2.5 rounded-xl text-xs font-semibold transition-colors">
+                    Cancelar
+                </button>
+                <button type="button" id="btnConfirmDeleteSize" onclick="executeFullSizeDeletion()" class="w-1/2 bg-danger hover:bg-red-600 text-white py-2.5 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-2">
+                    <span>Sí, eliminar todo</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- HEADER -->
+    <header class="sticky top-0 z-40 bg-card/90 backdrop-blur-md border-b border-line shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
+            <a href="index.html" class="flex items-center gap-2">
+                <img src="../img/logoJirehWorld.jpeg" alt="Jireh World Logo" class="h-12 w-auto rounded-full object-cover border border-brand-light">
+                <span class="text-sm font-bold text-brand hidden sm:inline">Panel de Control</span>
+            </a>
+
+            <div class="flex items-center gap-3">
+                <span id="roleBadge" class="text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-brand-light/20 text-brand border border-brand/30">
+                    Verificando...
+                </span>
+                <a href="../index.html" class="flex items-center gap-1.5 text-xs text-muted hover:text-main transition-colors px-3 py-2 bg-input rounded-xl border border-line">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-left"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+                    <span>Volver a la Tienda</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN PANEL -->
+    <main class="max-w-6xl mx-auto px-4 py-8 flex-1 w-full space-y-8">
+
+        <!-- DENIED VIEW -->
+        <div id="deniedView" class="hidden bg-card border border-danger/30 rounded-2xl p-8 text-center max-w-md mx-auto my-12 shadow-sm">
+            <div class="w-14 h-14 bg-danger/10 text-danger rounded-full flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="shield-alert" class="w-8 h-8"></i>
+            </div>
+            <h2 class="text-lg font-bold text-main mb-2">Acceso Denegado</h2>
+            <p class="text-xs text-muted mb-6 leading-relaxed">
+                La cuenta conectada (<span id="deniedEmail" class="font-bold text-main"></span>) no posee permisos de administración.
+            </p>
+            <a href="../ecomerce/index.html" class="inline-flex items-center justify-center gap-2 bg-brand text-white px-5 py-2.5 rounded-xl text-xs font-semibold hover:bg-brand-hover transition-colors shadow-sm">
+                Regresar a la Tienda
+            </a>
+        </div>
+
+        <!-- CONTENIDO PRINCIPAL -->
+        <div id="adminPanelBody" class="hidden space-y-8">
+
+            <!-- SECCIÓN 1: GESTIÓN DE ROLES (SUPERADMIN) -->
+            <section id="superadminSection" class="hidden bg-card border border-line rounded-2xl p-6 shadow-sm">
+                <div class="flex items-center justify-between mb-4 pb-4 border-b border-line">
+                    <div>
+                        <h2 class="text-base font-bold text-main flex items-center gap-2">
+                            <i data-lucide="users-round" class="w-5 h-5 text-brand"></i>
+                            Gestión de Permisos y Clientes
+                        </h2>
+                        <p class="text-xs text-muted mt-0.5">Otorga el rol de Administrador a las cuentas registradas.</p>
+                    </div>
+                    <button type="button" onclick="loadRegisteredUsers()" class="p-2 text-muted hover:text-brand transition-colors bg-input rounded-xl border border-line">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead>
+                            <tr class="border-b border-line text-muted">
+                                <th class="pb-3 font-semibold">Correo del Usuario</th>
+                                <th class="pb-3 font-semibold">Rol Actual</th>
+                                <th class="pb-3 font-semibold text-right">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersListTable" class="divide-y divide-line/50"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- SECCIÓN 2: PUBLICAR NUEVO PRODUCTO SIMPLE -->
+            <section class="bg-card border border-line rounded-2xl p-6 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-6 pb-4 border-b border-line">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <i data-lucide="package-plus" class="w-5 h-5 text-brand"></i>
+                        <h2 class="text-base font-bold text-main">Publicar Nuevo Producto Simple</h2>
+                    </div>
+
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <button type="button" onclick="openStockModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand/10 hover:bg-brand/20 text-brand border border-brand/30 rounded-xl text-xs font-semibold transition-colors">
+                            <i data-lucide="boxes" class="w-3.5 h-3.5"></i>
+                            <span>sumar / restar stock o eliminar</span>
+                        </button>
+                        <button type="button" onclick="openAssignCategoryModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand/10 hover:bg-brand/20 text-brand border border-brand/30 rounded-xl text-xs font-semibold transition-colors">
+                            <i data-lucide="tag" class="w-3.5 h-3.5"></i>
+                            <span>agregar/quitar categoria a un producto</span>
+                        </button>
+                        <button type="button" onclick="openSizesModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand/10 hover:bg-brand/20 text-brand border border-brand/30 rounded-xl text-xs font-semibold transition-colors">
+                            <i data-lucide="ruler" class="w-3.5 h-3.5"></i>
+                            <span>gestionar tallas globales (crear/eliminar)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <form id="createProductForm" onsubmit="handleProductCreation(event)" class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-main mb-1.5">Nombre del Producto</label>
+                            <input type="text" id="pTitle" required placeholder="Ej. Chaqueta Oversize Denim" class="w-full px-3.5 py-2.5 bg-input border border-line rounded-xl text-xs text-main focus:outline-none focus:border-brand">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-main mb-1.5">Categoría</label>
+                            <select id="pCategory" required onchange="handleCategorySelectChange(this)" class="w-full px-3.5 py-2.5 bg-input border border-line rounded-xl text-xs text-main focus:outline-none focus:border-brand">
+                                <option value="">Cargando categorías...</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-main mb-1.5">Precio (USD $)</label>
+                            <input type="number" step="0.01" id="pPrice" required placeholder="25.00" class="w-full px-3.5 py-2.5 bg-input border border-line rounded-xl text-xs text-main focus:outline-none focus:border-brand">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block cursor-pointer text-xs font-semibold text-main mb-1.5">Imagen de la prenda</label>
+                        <input type="file" id="pImageFile" accept="image/*" required class="w-full cursor-pointer bg-input border border-line rounded-xl px-3 py-2 text-xs text-muted file:mr-4 file:py-1 file:px-3 file:rounded-lg file:border-0 file:bg-brand file:text-white file:text-xs file:font-semibold hover:file:bg-brand-hover transition-colors">
+                    </div>
+
+                    <!-- SECCIÓN DE TALLAS CON LOGICA DE CHECKBOXES ARTIFICIALES (ESTILO DE LA PÁGINA) -->
+                    <div class="p-4 bg-input/50 rounded-xl border border-line space-y-3">
+                        <div class="flex items-center justify-between">
+                            <label class="block text-xs font-semibold text-main">Inventario por Tallas (Selecciona las que aplican)</label>
+                            <span class="text-[11px] text-muted">Haz clic sobre las tallas para activarlas o desactivarlas</span>
+                        </div>
+                        
+                        <!-- Contenedor de tallas dinámicas con checkboxes artificiales estilo tarjeta/botón -->
+                        <div id="sizesContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                            <!-- Se inyectarán dinámicamente con las tallas existentes -->
+                        </div>
+                    </div>
+
+                    <button type="submit" id="btnPublishProduct" class="w-full bg-brand hover:bg-brand-hover text-white py-3 rounded-xl text-xs font-semibold transition-colors shadow-sm flex items-center justify-center gap-2">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        <span>Guardar y Publicar Producto</span>
+                    </button>
+                </form>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="border-t p-6 border-line bg-card mt-12 text-center text-xs text-muted">
+        <p>© 2026 Jireh World — Panel Administrativo.</p>
+    </footer>
+
+    <script> 
+        const SUPABASE_URL = "https://rmpkpbkamfxuydpylfwt.supabase.co";
+        const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJtcGtwYmthbWZ4dXlkcHlsZnd0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY5OTAyMzYsImV4cCI6MjEwMjU2NjIzNn0.QCoji8cifpO_lS_hu0Ig-su9--1hKEza9yqbXaCf4TY";
+
+        window.supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        const supabaseClient = window.supabaseClient;
+
+        let adminProductsCache = []; 
+        let categoryToDelete = null;
+        let productToDeleteId = null;
+
+        // ==========================================
+        // GESTOR DE TALLAS DINÁMICAS CON CHECKBOXES ARTIFICIALES
+        // ==========================================
+        let globalSizesCache = [];
+
+        async function loadSizesForProductCreation() {
+            const container = document.getElementById('sizesContainer');
+            if (!container) return;
+
+            try {
+                const { data: sizes, error } = await supabaseClient
+                    .from('sizes')
+                    .select('*')
+                    .order('name', { ascending: true });
+
+                if (error) throw error;
+                globalSizesCache = sizes || [];
+                
+                container.innerHTML = '';
+
+                if (globalSizesCache.length === 0) {
+                    container.innerHTML = `<p class="text-xs text-muted col-span-full">No hay tallas globales registradas. Ve a "gestionar tallas globales" para agregarlas.</p>`;
+                    return;
+                }
+
+                globalSizesCache.forEach(s => {
+                    const card = document.createElement('div');
+                    card.className = "size-card bg-card border border-line p-3 rounded-xl flex flex-col gap-2.5 shadow-sm transition-all cursor-pointer hover:border-brand/50";
+                    card.setAttribute('onclick', `toggleArtificialCheckbox(event, this)`);
+                    
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between pointer-events-none">
+                            <span class="text-xs font-bold text-main uppercase">${s.name}</span>
+                            <div class="artificial-checkbox w-5 h-5 rounded-lg border border-line bg-input flex items-center justify-center transition-all">
+                                <i data-lucide="check" class="w-3.5 h-3.5 text-white opacity-0 transition-opacity"></i>
+                            </div>
+                            <input type="checkbox" class="size-checkbox hidden" data-size-name="${s.name}" onchange="handleCheckboxStateChange(this)">
+                        </div>
+                        <input type="number" min="0" value="0" placeholder="Stock" disabled onclick="event.stopPropagation()" oninput="validateStockInput(this)"
+                            class="size-stock-input w-full bg-input/40 border border-line rounded-lg px-2.5 py-1.5 text-xs font-semibold text-muted opacity-40 cursor-not-allowed focus:outline-none focus:border-brand transition-all" 
+                            data-size-name="${s.name}">
+                    `;
+                    container.appendChild(card);
+                });
+
+                if (window.lucide) lucide.createIcons();
+
+            } catch (err) {
+                console.error("Error al cargar tallas globales para productos:", err);
+            }
+        }
+
+        window.toggleArtificialCheckbox = function(event, card) {
+            if (event.target.tagName === 'INPUT' && event.target.type === 'number') return;
+            const checkbox = card.querySelector('.size-checkbox');
+            checkbox.checked = !checkbox.checked;
+            handleCheckboxStateChange(checkbox);
+        };
+
+        window.handleCheckboxStateChange = function(checkbox) {
+            const card = checkbox.closest('.size-card');
+            const artificialBox = card.querySelector('.artificial-checkbox');
+            const checkIcon = card.querySelector('i[data-lucide="check"]');
+            const input = card.querySelector('.size-stock-input');
+            const sizeLabel = card.querySelector('span.uppercase');
+
+            if (checkbox.checked) {
+                card.classList.remove('border-line', 'bg-card');
+                card.classList.add('border-brand', 'bg-brand/5', 'shadow-md');
+                
+                artificialBox.classList.remove('border-line', 'bg-input');
+                artificialBox.classList.add('border-brand', 'bg-brand');
+                if (checkIcon) checkIcon.classList.remove('opacity-0');
+                
+                sizeLabel.classList.remove('text-main');
+                sizeLabel.classList.add('text-brand');
+
+                input.disabled = false;
+                input.classList.remove('bg-input/40', 'text-muted', 'opacity-40', 'cursor-not-allowed');
+                input.classList.add('bg-input', 'text-main', 'opacity-100');
+                input.value = "1";
+                input.focus();
+            } else {
+                card.classList.remove('border-brand', 'bg-brand/5', 'shadow-md');
+                card.classList.add('border-line', 'bg-card');
+                
+                artificialBox.classList.remove('border-brand', 'bg-brand');
+                artificialBox.classList.add('border-line', 'bg-input');
+                if (checkIcon) checkIcon.classList.add('opacity-0');
+                
+                sizeLabel.classList.remove('text-brand');
+                sizeLabel.classList.add('text-main');
+
+                input.disabled = true;
+                input.value = "0";
+                input.classList.add('bg-input/40', 'text-muted', 'opacity-40', 'cursor-not-allowed');
+                input.classList.remove('bg-input', 'text-main', 'opacity-100');
+            }
+        };
+
+        window.validateStockInput = function(input) {
+            if (input.value < 0) input.value = 0;
+        };
+
+        window.getDynamicSizesData = function() {
+            const container = document.getElementById('sizesContainer');
+            if (!container) return [];
+
+            const checkboxes = container.querySelectorAll('.size-checkbox');
+            const sizes = [];
+
+            checkboxes.forEach(checkbox => {
+                if (checkbox.checked) {
+                    const size = checkbox.getAttribute('data-size-name');
+                    const card = checkbox.closest('.size-card');
+                    const input = card.querySelector('.size-stock-input');
+                    const stock = parseInt(input.value) || 0;
+
+                    if (size) {
+                        sizes.push({ size, stock });
+                    }
+                }
+            });
+
+            return sizes;
+        };
+
+        function formatCategoryValue(val) {
+            if (Array.isArray(val)) return val[0] || 'sin-categoria';
+            return val || 'sin-categoria';
+        }
+
+        function showNotification(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+
+            const isSuccess = type === 'success';
+            const borderStyle = isSuccess ? 'border-success/40' : 'border-danger/40';
+            const iconColor = isSuccess ? 'text-success' : 'text-danger';
+            const iconName = isSuccess ? 'check-circle' : 'alert-circle';
+
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 bg-card border ${borderStyle} rounded-xl shadow-xl transition-all duration-300 transform translate-y-4 opacity-0 text-xs font-medium text-main`;
+
+            toast.innerHTML = `
+                <i data-lucide="${iconName}" class="w-5 h-5 ${iconColor} flex-shrink-0"></i>
+                <span class="flex-1 leading-snug">${message}</span>
+                <button onclick="this.parentElement.remove()" class="text-muted hover:text-main transition-colors ml-1">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            `;
+
+            container.appendChild(toast);
+            if (window.lucide) lucide.createIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-4', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        // ==========================================
+        // MODAL AUXILIAR: AÑADIR TALLAS A PRODUCTO ESPECÍFICO
+        // ==========================================
+        window.openAddProductSizesModal = async function() {
+            const modal = document.getElementById('addProductSizesModal');
+            const selectProd = document.getElementById('deductProductId');
+            if (!selectProd || !selectProd.value) {
+                showNotification("Primero selecciona un producto en el formulario de stock.", "danger");
+                return;
+            }
+
+            if (modal) {
+                modal.classList.remove('hidden');
+                await loadAddProductSizesCheckboxes();
+            }
+        };
+
+        window.closeAddProductSizesModal = function() {
+            const modal = document.getElementById('addProductSizesModal');
+            if (modal) modal.classList.add('hidden');
+        };
+
+        async function loadAddProductSizesCheckboxes() {
+            const container = document.getElementById('addProductSizesContainer');
+            const selectProd = document.getElementById('deductProductId');
+            if (!container || !selectProd) return;
+
+            const prodId = parseInt(selectProd.value);
+            const product = adminProductsCache.find(p => p.id === prodId);
+            const existingSizes = product && product.product_sizes ? product.product_sizes.map(s => s.size) : [];
+
+            try {
+                const { data: sizes, error } = await supabaseClient
+                    .from('sizes')
+                    .select('*')
+                    .order('name', { ascending: true });
+
+                if (error) throw error;
+                const allSizes = sizes || [];
+
+                container.innerHTML = '';
+                if (allSizes.length === 0) {
+                    container.innerHTML = `<p class="text-xs text-muted col-span-full">No hay tallas globales registradas.</p>`;
+                    return;
+                }
+
+                allSizes.forEach(s => {
+                    const alreadyHas = existingSizes.includes(s.name);
+                    const card = document.createElement('div');
+                    card.className = `size-card bg-card border ${alreadyHas ? 'border-brand/40 opacity-60 bg-input/20' : 'border-line'} p-2.5 rounded-xl flex flex-col gap-2 shadow-sm transition-all ${alreadyHas ? 'cursor-not-allowed' : 'cursor-pointer hover:border-brand/50'}`;
+                    
+                    if (!alreadyHas) {
+                        card.setAttribute('onclick', `toggleArtificialCheckbox(event, this)`);
+                    }
+
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between pointer-events-none">
+                            <span class="text-xs font-bold text-main uppercase">${s.name} ${alreadyHas ? '(Ya asignada)' : ''}</span>
+                            <div class="artificial-checkbox w-4 h-4 rounded-lg border border-line bg-input flex items-center justify-center transition-all">
+                                <i data-lucide="check" class="w-3 h-3 text-white opacity-0 transition-opacity"></i>
+                            </div>
+                            <input type="checkbox" class="size-checkbox hidden" ${alreadyHas ? 'disabled' : ''} data-size-name="${s.name}" onchange="handleCheckboxStateChange(this)">
+                        </div>
+                        <input type="number" min="0" value="${alreadyHas ? '0' : '1'}" placeholder="Stock" ${alreadyHas ? 'disabled' : ''} onclick="event.stopPropagation()" oninput="validateStockInput(this)"
+                            class="size-stock-input w-full bg-input/40 border border-line rounded-lg px-2 py-1 text-xs font-semibold ${alreadyHas ? 'text-muted opacity-40 cursor-not-allowed' : 'text-main opacity-100'} focus:outline-none focus:border-brand transition-all" 
+                            data-size-name="${s.name}">
+                    `;
+                    container.appendChild(card);
+                });
+
+                if (window.lucide) lucide.createIcons();
+
+            } catch (err) {
+                console.error("Error al cargar tallas para submodal:", err);
+            }
+        }
+
+        window.handleQuickCreateSize = async function() {
+            const input = document.getElementById('quickNewSizeInput');
+            const name = input ? input.value.trim() : '';
+
+            if (!name) {
+                showNotification("Escribe el nombre de la nueva talla.", "danger");
+                return;
+            }
+
+            try {
+                const { error } = await supabaseClient
+                    .from('sizes')
+                    .insert([{ name }]);
+
+                if (error) throw error;
+
+                showNotification(`¡Talla "${name}" creada con éxito!`, "success");
+                input.value = '';
+                await loadAddProductSizesCheckboxes();
+                await loadSizesForProductCreation();
+            } catch (err) {
+                showNotification(err.message || "Error al crear la talla", "danger");
+            }
+        };
+
+        window.executeSaveProductNewSizes = async function() {
+            const container = document.getElementById('addProductSizesContainer');
+            const selectProd = document.getElementById('deductProductId');
+            if (!container || !selectProd) return;
+
+            const prodId = parseInt(selectProd.value);
+            const checkboxes = container.querySelectorAll('.size-checkbox:not(:disabled)');
+            const toInsert = [];
+
+            checkboxes.forEach(cb => {
+                if (cb.checked) {
+                    const size = cb.getAttribute('data-size-name');
+                    const card = cb.closest('.size-card');
+                    const input = card.querySelector('.size-stock-input');
+                    const stock = parseInt(input.value) || 0;
+                    toInsert.push({ product_id: prodId, size: size, stock: stock });
+                }
+            });
+
+            if (toInsert.length === 0) {
+                showNotification("Selecciona al menos una talla nueva y define su stock.", "danger");
+                return;
+            }
+
+            try {
+                const { error } = await supabaseClient
+                    .from('product_sizes')
+                    .insert(toInsert);
+
+                if (error) throw error;
+
+                showNotification("¡Tallas agregadas al producto exitosamente!", "success");
+                closeAddProductSizesModal();
+                await loadProductsForDeductSelect();
+            } catch (err) {
+                console.error("Error al guardar nuevas tallas en producto:", err);
+                showNotification(err.message || "Error al registrar las tallas.", "danger");
+            }
+        };
+
+        // ==========================================
+        // FUNCIONALIDADES DEL MODAL DE TALLAS GLOBALES (SIZES)
+        // ==========================================
+        window.openSizesModal = function() {
+            const modal = document.getElementById('sizesModal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                loadSizesAdminList();
+            }
+        };
+
+        window.closeSizesModal = function() {
+            const modal = document.getElementById('sizesModal');
+            if (modal) modal.classList.add('hidden');
+            loadSizesForProductCreation();
+        };
+
+        window.loadSizesAdminList = async function() {
+            const tableBody = document.getElementById('sizesListTable');
+            if (!tableBody) return;
+
+            try {
+                tableBody.innerHTML = `<tr><td colspan="4" class="py-4 text-center text-muted">Cargando tallas...</td></tr>`;
+
+                const { data, error } = await supabaseClient
+                    .from('sizes')
+                    .select('id, name, created_at')
+                    .order('name', { ascending: true });
+
+                if (error) throw error;
+
+                if (!data || data.length === 0) {
+                    tableBody.innerHTML = `<tr><td colspan="4" class="py-4 text-center text-muted">No hay tallas registradas aún.</td></tr>`;
+                    return;
+                }
+
+                tableBody.innerHTML = data.map(size => {
+                    const formattedDate = size.created_at ? new Date(size.created_at).toLocaleDateString('es-ES') : '--';
+                    return `
+                        <tr class="hover:bg-input/50 transition-colors">
+                            <td class="py-3 font-mono text-[11px] text-muted">#${size.id}</td>
+                            <td class="py-3 font-bold text-main">${size.name}</td>
+                            <td class="py-3 text-muted text-[11px]">${formattedDate}</td>
+                            <td class="py-3 text-right">
+                                <button onclick="handleDeleteSize(${size.id}, '${size.name}')" class="p-1.5 text-danger hover:bg-danger/10 rounded-lg transition-colors" title="Eliminar talla">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+
+                if (window.lucide) lucide.createIcons();
+
+            } catch (err) {
+                console.error("Error al cargar lista de tallas:", err);
+                tableBody.innerHTML = `<tr><td colspan="4" class="py-4 text-center text-danger">Error al obtener las tallas.</td></tr>`;
+            }
+        };
+
+        window.handleAddSize = async function(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btnSaveSize');
+            const input = document.getElementById('sizeNameInput');
+            const name = input.value.trim();
+
+            if (!name) return;
+
+            try {
+                btn.disabled = true;
+                btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Guardando...</span>`;
+                if (window.lucide) lucide.createIcons();
+
+                const { error } = await supabaseClient
+                    .from('sizes')
+                    .insert([{ name }]);
+
+                if (error) throw error;
+
+                showNotification("¡Talla registrada con éxito!", "success");
+                input.value = '';
+                await loadSizesAdminList();
+                await loadSizesForProductCreation();
+
+            } catch (err) {
+                showNotification(err.message || "Error al registrar la talla", "danger");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i data-lucide="plus" class="w-4 h-4"></i><span>Guardar Talla</span>`;
+                if (window.lucide) lucide.createIcons();
+            }
+        };
+
+        let sizeToDeleteData = { id: null, name: '' };
+
+        window.handleDeleteSize = function(id, name) {
+            sizeToDeleteData = { id, name };
+            const nameText = document.getElementById('deleteSizeNameText');
+            const modal = document.getElementById('deleteSizeConfirmModal');
+            
+            if (nameText) nameText.textContent = name;
+            if (modal) {
+                modal.classList.remove('hidden');
+                if (window.lucide) lucide.createIcons();
+            }
+        };
+
+        window.closeDeleteSizeConfirmModal = function() {
+            const modal = document.getElementById('deleteSizeConfirmModal');
+            if (modal) modal.classList.add('hidden');
+            sizeToDeleteData = { id: null, name: '' };
+        };
+
+        window.executeFullSizeDeletion = async function() {
+            const { id, name } = sizeToDeleteData;
+            if (!id) return;
+
+            const btn = document.getElementById('btnConfirmDeleteSize');
+            const originalHTML = btn ? btn.innerHTML : '';
+
+            try {
+                if (btn) {
+                    btn.disabled = true;
+                    btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Eliminando...`;
+                    if (window.lucide) lucide.createIcons();
+                }
+
+                const { error } = await supabaseClient
+                    .from('sizes')
+                    .delete()
+                    .eq('id', id);
+
+                if (error) throw error;
+
+                showNotification(`Talla "${name}" eliminada con éxito.`, "success");
+                closeDeleteSizeConfirmModal();
+
+                if (typeof loadSizesAdminList === 'function') {
+                    await loadSizesAdminList();
+                }
+                await loadSizesForProductCreation();
+
+            } catch (err) {
+                console.error("Error al borrar talla:", err);
+                showNotification(err.message || "No se pudo eliminar la talla.", "danger");
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = originalHTML;
+                    if (window.lucide) lucide.createIcons();
+                }
+            }
+        };
+
+        window.openCategoryModal = function() {
+            const modal = document.getElementById('categoryModal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                loadCategoriesAdminList();
+            }
+        };
+
+        window.closeCategoryModal = function() {
+            const modal = document.getElementById('categoryModal');
+            if (modal) modal.classList.add('hidden');
+        };
+
+        window.handleCategorySelectChange = function(selectEl) {
+            if (selectEl.value === '__CREATE_MANAGE__') {
+                selectEl.value = ''; 
+                openCategoryModal();
+            }
+        };
+
+        window.openAssignCategoryModal = async function() {
+            const modal = document.getElementById('assignCategoryModal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                await populateAssignCategoryModal();
+            }
+        };
+
+        window.closeAssignCategoryModal = function() {
+            const modal = document.getElementById('assignCategoryModal');
+            if (modal) modal.classList.add('hidden');
+        };
+
+        async function populateAssignCategoryModal() {
+            const prodSelect = document.getElementById('assignProductId');
+            const catSelect = document.getElementById('assignNewCategory');
+
+            if (!prodSelect || !catSelect) return;
+
+            try {
+                const { data: productsData, error: prodErr } = await supabaseClient
+                    .from('products')
+                    .select('id, title, category')
+                    .order('title', { ascending: true });
+
+                if (prodErr) throw prodErr;
+
+                adminProductsCache = productsData || [];
+
+                if (adminProductsCache.length === 0) {
+                    prodSelect.innerHTML = '<option value="">No hay productos registrados</option>';
+                } else {
+                    prodSelect.innerHTML = adminProductsCache.map(p => {
+                        const catStr = formatCategoryValue(p.category);
+                        return `<option value="${p.id}">
+                            ${p.title} ${catStr === 'sin-categoria' ? '(Sin Categoría ⚠️)' : ''}
+                        </option>`;
+                    }).join('');
+                }
+
+                const { data: categoriesData, error: catErr } = await supabaseClient
+                    .from('categories')
+                    .select('name, slug')
+                    .order('name', { ascending: true });
+
+                if (catErr) throw catErr;
+
+                let categoriesHTML = '<option value="">Selecciona una nueva categoría</option>';
+
+                if (categoriesData && categoriesData.length > 0) {
+                    categoriesHTML += categoriesData.map(c => `<option value="${c.slug}">${c.name}</option>`).join('');
+                }
+
+                catSelect.innerHTML = categoriesHTML;
+                updateCurrentCategoryPreview();
+
+            } catch (err) {
+                console.error("Error al cargar datos para asignar categoría:", err);
+                showNotification("Error al cargar la lista de productos o categorías.", "danger");
+            }
+        }
+
+        window.updateCurrentCategoryPreview = function() {
+            const prodSelect = document.getElementById('assignProductId');
+            const previewText = document.getElementById('currentCategoryText');
+
+            if (!prodSelect || !previewText) return;
+
+            const prodId = parseInt(prodSelect.value);
+            const product = adminProductsCache.find(p => p.id === prodId);
+
+            if (product) {
+                const catStr = formatCategoryValue(product.category);
+                const isUncategorized = catStr === 'sin-categoria';
+                previewText.textContent = `Categoría actual: ${isUncategorized ? 'Sin categoría ⚠️' : catStr}`;
+                previewText.className = `text-[11px] font-bold mt-1 ${isUncategorized ? 'text-danger' : 'text-brand'}`;
+            } else {
+                previewText.textContent = 'Categoría actual: --';
+            }
+        };
+
+        window.handleAssignCategory = async function(event) {
+            event.preventDefault();
+
+            const btn = document.getElementById('btnSaveAssignCategory');
+            const prodSelect = document.getElementById('assignProductId');
+            const catSelect = document.getElementById('assignNewCategory');
+
+            const productId = parseInt(prodSelect.value);
+            const newCategorySlug = catSelect.value;
+
+            if (!productId) {
+                showNotification("Por favor selecciona un producto.", "danger");
+                return;
+            }
+
+            if (!newCategorySlug) {
+                showNotification("Por favor selecciona una categoría válida o '-- Sin Categoría --'.", "danger");
+                return;
+            }
+
+            await executeCategoryUpdate(productId, newCategorySlug, btn);
+        };
+
+        window.handleRemoveCategoryFromProduct = async function() {
+            const prodSelect = document.getElementById('assignProductId');
+            const btn = document.getElementById('btnRemoveCategory');
+
+            const productId = parseInt(prodSelect.value);
+
+            if (!productId) {
+                showNotification("Por favor selecciona un producto.", "danger");
+                return;
+            }
+
+            await executeCategoryUpdate(productId, 'sin-categoria', btn, true);
+        };
+
+        async function executeCategoryUpdate(productId, targetCategorySlug, btnElement, isRemoving = false) {
+            const originalHTML = btnElement ? btnElement.innerHTML : '';
+
+            try {
+                if (btnElement) {
+                    btnElement.disabled = true;
+                    btnElement.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Guardando...`;
+                    if (window.lucide) lucide.createIcons();
+                }
+
+                let updatePayload = { category: [targetCategorySlug] };
+                let { error } = await supabaseClient
+                    .from('products')
+                    .update(updatePayload)
+                    .eq('id', productId);
+
+                if (error) {
+                    updatePayload = { category: targetCategorySlug };
+                    const res = await supabaseClient
+                        .from('products')
+                        .update(updatePayload)
+                        .eq('id', productId);
+                    
+                    if (res.error) throw res.error;
+                }
+
+                const msg = isRemoving || targetCategorySlug === 'sin-categoria' 
+                    ? "Se quitó la categoría del producto correctamente." 
+                    : "¡Categoría del producto actualizada exitosamente!";
+
+                showNotification(msg, "success");
+                closeAssignCategoryModal();
+
+                if (typeof loadProductsForDeductSelect === 'function') loadProductsForDeductSelect();
+
+            } catch (err) {
+                console.error("Error al actualizar la categoría:", err);
+                showNotification(err.message || "No se pudo actualizar la categoría.", "danger");
+            } finally {
+                if (btnElement) {
+                    btnElement.disabled = false;
+                    btnElement.innerHTML = originalHTML;
+                    if (window.lucide) lucide.createIcons();
+                }
+            }
+        }
+
+        window.openStockModal = function() {
+            const modal = document.getElementById('stockModal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                loadProductsForDeductSelect();
+            }
+        };
+
+        window.closeStockModal = function() {
+            const modal = document.getElementById('stockModal');
+            if (modal) modal.classList.add('hidden');
+        };
+
+        async function initAdminSystem() {
+            const roleBadge = document.getElementById('roleBadge');
+            const deniedView = document.getElementById('deniedView');
+            const deniedEmail = document.getElementById('deniedEmail');
+            const adminPanelBody = document.getElementById('adminPanelBody');
+            const superadminSection = document.getElementById('superadminSection');
+
+            try {
+                const { data: { user }, error: authError } = await supabaseClient.auth.getUser();
+
+                if (authError || !user) {
+                    console.warn("Usuario no autenticado, redirigiendo a la tienda...");
+                    window.location.href = '../ecomerce/index.html';
+                    return;
+                }
+
+                const { data: profile, error: profileError } = await supabaseClient
+                    .from('profiles')
+                    .select('role')
+                    .eq('id', user.id)
+                    .maybeSingle();
+
+                if (profileError) console.error("Error al consultar el perfil:", profileError);
+
+                const role = profile?.role ? profile.role.trim().toLowerCase() : 'client';
+
+                if (role === 'admin' || role === 'superadmin') {
+                    if (roleBadge) {
+                        roleBadge.textContent = role.toUpperCase();
+                        roleBadge.className = "text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-success/10 text-success border border-success/30";
+                    }
+
+                    if (deniedView) deniedView.classList.add('hidden');
+                    if (adminPanelBody) adminPanelBody.classList.remove('hidden');
+
+                    if (role === 'superadmin' && superadminSection) {
+                        superadminSection.classList.remove('hidden');
+                        await loadRegisteredUsers();
+                    }
+
+                    await loadCategoriesSelect();
+                    await loadCategoriesAdminList();
+                    await loadProductsForDeductSelect();
+                    await loadSizesForProductCreation();
+
+                } else {
+                    if (roleBadge) {
+                        roleBadge.textContent = "ACCESO RESTRINGIDO";
+                        roleBadge.className = "text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-danger/10 text-danger border border-danger/30";
+                    }
+
+                    if (deniedEmail) deniedEmail.textContent = user.email;
+                    if (deniedView) deniedView.classList.remove('hidden');
+                    if (adminPanelBody) adminPanelBody.classList.add('hidden');
+                }
+
+            } catch (error) {
+                console.error("Error inicializando el sistema de admin:", error);
+            }
+        }
+
+        window.loadRegisteredUsers = async function() {
+            const tableBody = document.getElementById('usersListTable');
+            if (!tableBody) return;
+
+            try {
+                tableBody.innerHTML = `<tr><td colspan="3" class="py-4 text-center text-muted">Cargando usuarios...</td></tr>`;
+
+                const { data, error } = await supabaseClient
+                    .from('profiles')
+                    .select('id, email, role')
+                    .order('email', { ascending: true });
+
+                if (error) throw error;
+
+                if (!data || data.length === 0) {
+                    tableBody.innerHTML = `<tr><td colspan="3" class="py-4 text-center text-muted">No hay usuarios registrados.</td></tr>`;
+                    return;
+                }
+
+                tableBody.innerHTML = data.map(user => {
+                    const currentRole = (user.role || 'client').toLowerCase();
+                    const isSuper = currentRole === 'superadmin';
+                    
+                    return `
+                        <tr class="hover:bg-input/50 transition-colors">
+                            <td class="py-3 font-semibold text-main">${user.email || 'Sin correo'}</td>
+                            <td class="py-3">
+                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                                    isSuper ? 'bg-purple-500/10 text-purple-500 border border-purple-500/30' :
+                                    currentRole === 'admin' ? 'bg-success/10 text-success border border-success/30' : 
+                                    'bg-input text-muted border border-line'
+                                }">
+                                    ${currentRole}
+                                </span>
+                            </td>
+                            <td class="py-3 text-right">
+                                ${isSuper ? '<span class="text-xs text-muted italic">Sin acciones</span>' : `
+                                    <button onclick="toggleUserRole('${user.id}', '${currentRole}')" class="px-3 py-1 bg-brand/10 hover:bg-brand/20 text-brand border border-brand/30 rounded-lg font-semibold transition-colors">
+                                        ${currentRole === 'admin' ? 'Revocar Admin' : 'Hacer Admin'}
+                                    </button>
+                                `}
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+
+                if (window.lucide) lucide.createIcons();
+
+            } catch (err) {
+                console.error("Error al cargar lista de usuarios:", err);
+                tableBody.innerHTML = `<tr><td colspan="3" class="py-4 text-center text-danger">Error al obtener usuarios.</td></tr>`;
+            }
+        };
+
+        window.toggleUserRole = async function(userId, currentRole) {
+            const newRole = currentRole === 'admin' ? 'client' : 'admin';
+            
+            try {
+                const { error } = await supabaseClient
+                    .from('profiles')
+                    .update({ role: newRole })
+                    .eq('id', userId);
+
+                if (error) throw error;
+
+                showNotification(`Rol actualizado a ${newRole} con éxito.`, "success");
+                await loadRegisteredUsers();
+
+            } catch (err) {
+                console.error("Error al cambiar rol:", err);
+                showNotification(err.message || "No se pudo cambiar el rol del usuario.", "danger");
+            }
+        };
+
+        async function loadCategoriesSelect() {
+            const selectP = document.getElementById('pCategory');
+            const selectMulti = document.getElementById('pMultiCategory');
+
+            try {
+                const { data, error } = await supabaseClient
+                    .from('categories')
+                    .select('name, slug')
+                    .order('name', { ascending: true });
+
+                if (error) throw error;
+
+                let options = '<option value="">Selecciona una categoría</option>';
+                options += '<option value="__CREATE_MANAGE__" class="font-bold text-brand">➕ Crear o Eliminar categoría...</option>';
+
+                if (data && data.length > 0) {
+                    options += data.map(c => `<option value="${c.slug}">${c.name}</option>`).join('');
+                }
+
+                if (selectP) selectP.innerHTML = options;
+                if (selectMulti) selectMulti.innerHTML = options;
+
+            } catch (err) {
+                console.error("Error al cargar categorías en select:", err.message);
+            }
+        }
+
+        window.loadCategoriesAdminList = async function() {
+            const tableBody = document.getElementById('categoriesListTable');
+            if (!tableBody) return;
+
+            try {
+                tableBody.innerHTML = `<tr><td colspan="3" class="py-4 text-center text-muted">Cargando categorías...</td></tr>`;
+
+                const { data, error } = await supabaseClient
+                    .from('categories')
+                    .select('id, name, slug')
+                    .order('name', { ascending: true });
+
+                if (error) throw error;
+
+                if (!data || data.length === 0) {
+                    tableBody.innerHTML = `<tr><td colspan="3" class="py-4 text-center text-muted">No hay categorías registradas aún.</td></tr>`;
+                    return;
+                }
+
+                tableBody.innerHTML = data.map(cat => `
+                    <tr class="hover:bg-input/50 transition-colors">
+                        <td class="py-3 font-semibold text-main">${cat.name}</td>
+                        <td class="py-3 text-muted font-mono text-[11px]">${cat.slug}</td>
+                        <td class="py-3 text-right">
+                            <button onclick="handleDeleteCategory(${cat.id}, '${cat.name}', '${cat.slug}')" class="p-1.5 text-danger hover:bg-danger/10 rounded-lg transition-colors" title="Eliminar categoría">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `).join('');
+
+                if (window.lucide) lucide.createIcons();
+
+            } catch (err) {
+                console.error("Error al cargar tabla de categorías:", err);
+                tableBody.innerHTML = `<tr><td colspan="3" class="py-4 text-center text-danger">Error al cargar categorías.</td></tr>`;
+            }
+        };
+
+        window.handleAddCategory = async function(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btnSaveCat');
+            const input = document.getElementById('catNameInput');
+            const name = input.value.trim();
+
+            if (!name) return;
+
+            const slug = name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "-");
+
+            try {
+                btn.disabled = true;
+                btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Guardando...</span>`;
+                if (window.lucide) lucide.createIcons();
+
+                const { error } = await supabaseClient
+                    .from('categories')
+                    .insert([{ name, slug }]);
+
+                if (error) throw error;
+
+                showNotification("¡Categoría creada con éxito!", "success");
+                input.value = '';
+                await loadCategoriesSelect();
+                await loadCategoriesAdminList();
+
+            } catch (err) {
+                showNotification(err.message || "Error al crear la categoría", "danger");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i data-lucide="plus" class="w-4 h-4"></i><span>Guardar Categoría</span>`;
+                if (window.lucide) lucide.createIcons();
+            }
+        };
+
+        window.handleDeleteCategory = function(id, name, slug) {
+            categoryToDelete = { id, name, slug };
+            const modal = document.getElementById('deleteCatModal');
+            const catNameEl = document.getElementById('deleteCatName');
+            
+            if (catNameEl) catNameEl.textContent = name;
+            if (modal) modal.classList.remove('hidden');
+        };
+
+        window.closeDeleteCatModal = function() {
+            categoryToDelete = null;
+            const modal = document.getElementById('deleteCatModal');
+            if (modal) modal.classList.add('hidden');
+        };
+
+        window.confirmDeleteCategory = async function() {
+            if (!categoryToDelete) return;
+
+            const { id, name, slug } = categoryToDelete;
+            const btn = document.getElementById('confirmDeleteCatBtn');
+
+            try {
+                if (btn) {
+                    btn.disabled = true;
+                    btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Eliminando...`;
+                    if (window.lucide) lucide.createIcons();
+                }
+
+                await supabaseClient
+                    .from('products')
+                    .update({ category: ['sin-categoria'] })
+                    .or(`category.cs.{${slug}},category.cs.{${name}}`);
+
+                await supabaseClient
+                    .from('products')
+                    .update({ category: 'sin-categoria' })
+                    .or(`category.eq.${slug},category.eq.${name}`);
+
+                const { error } = await supabaseClient
+                    .from('categories')
+                    .delete()
+                    .eq('id', id);
+
+                if (error) throw error;
+
+                showNotification(`Categoría "${name}" eliminada correctamente.`, "success");
+                closeDeleteCatModal();
+
+                await loadCategoriesSelect();
+                await loadCategoriesAdminList();
+
+            } catch (err) {
+                console.error("Error al eliminar categoría:", err);
+                showNotification(err.message || "Error al eliminar la categoría", "danger");
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = `<span>Sí, eliminar</span>`;
+                }
+            }
+        };
+
+        window.setStockOperation = function(mode) {
+            const tabDeduct = document.getElementById('tabModeDeduct');
+            const tabAdd = document.getElementById('tabModeAdd');
+            const tabDelete = document.getElementById('tabModeDelete');
+            const formStock = document.getElementById('deductStockForm');
+            const containerDelete = document.getElementById('deleteProductContainer');
+
+            const opInput = document.getElementById('stockOperationMode');
+            const lblQty = document.getElementById('lblQuantity');
+            const btn = document.getElementById('btnDeductStock');
+            const btnText = document.getElementById('btnStockText');
+            const btnIcon = document.getElementById('btnStockIcon');
+
+            if (mode === 'delete') {
+                if (formStock) formStock.classList.add('hidden');
+                if (containerDelete) containerDelete.classList.remove('hidden');
+
+                if (tabDelete) tabDelete.className = "flex-1 py-1.5 text-xs font-bold rounded-lg transition-all bg-danger text-white shadow-sm";
+                if (tabAdd) tabAdd.className = "flex-1 py-1.5 text-xs font-medium text-muted rounded-lg transition-all hover:text-main";
+                if (tabDeduct) tabDeduct.className = "flex-1 py-1.5 text-xs font-medium text-muted rounded-lg transition-all hover:text-main";
+            } else {
+                if (formStock) formStock.classList.remove('hidden');
+                if (containerDelete) containerDelete.classList.add('hidden');
+
+                if (tabDelete) tabDelete.className = "flex-1 py-1.5 text-xs font-medium text-danger/80 rounded-lg transition-all hover:text-danger hover:bg-danger/10";
+
+                if (opInput) opInput.value = mode;
+
+                if (mode === 'add') {
+                    if (tabAdd) tabAdd.className = "flex-1 py-1.5 text-xs font-bold rounded-lg transition-all bg-card text-brand shadow-sm";
+                    if (tabDeduct) tabDeduct.className = "flex-1 py-1.5 text-xs font-medium text-muted rounded-lg transition-all hover:text-main";
+                    
+                    if (lblQty) lblQty.textContent = "Cantidad a Sumar";
+                    if (btnText) btnText.textContent = "Sumar al Inventario";
+                    if (btn) btn.className = "w-full bg-brand hover:bg-brand-hover text-white py-2.5 rounded-xl text-xs font-semibold transition-colors shadow-sm flex items-center justify-center gap-2";
+                    if (btnIcon) btnIcon.setAttribute('data-lucide', 'plus-circle');
+                } else {
+                    if (tabDeduct) tabDeduct.className = "flex-1 py-1.5 text-xs font-bold rounded-lg transition-all bg-card text-brand shadow-sm";
+                    if (tabAdd) tabAdd.className = "flex-1 py-1.5 text-xs font-medium text-muted rounded-lg transition-all hover:text-main";
+                    
+                    if (lblQty) lblQty.textContent = "Cantidad a Descontar";
+                    if (btnText) btnText.textContent = "Descontar del Inventario";
+                    if (btn) btn.className = "w-full bg-danger hover:bg-danger/90 text-white py-2.5 rounded-xl text-xs font-semibold transition-colors shadow-sm flex items-center justify-center gap-2";
+                    if (btnIcon) btnIcon.setAttribute('data-lucide', 'minus-circle');
+                }
+            }
+
+            if (window.lucide) lucide.createIcons();
+        };
+
+        async function loadProductsForDeductSelect() {
+            const select = document.getElementById('deductProductId');
+            const deleteSelect = document.getElementById('deleteSelectProductId');
+
+            try {
+                const { data: products, error } = await supabaseClient
+                    .from('products')
+                    .select('id, title, product_sizes(size, stock)')
+                    .order('title', { ascending: true });
+
+                if (error) throw error;
+
+                adminProductsCache = products || [];
+
+                if (adminProductsCache.length === 0) {
+                    if (select) select.innerHTML = '<option value="">No hay productos registrados</option>';
+                    if (deleteSelect) deleteSelect.innerHTML = '<option value="">No hay productos registrados</option>';
+                    return;
+                }
+
+                const optionsHTML = adminProductsCache.map(p => `<option value="${p.id}">${p.title}</option>`).join('');
+
+                if (select) select.innerHTML = optionsHTML;
+                if (deleteSelect) deleteSelect.innerHTML = optionsHTML;
+
+                updateDeductSizesDropdown();
+
+            } catch (err) {
+                console.error("Error cargando productos:", err);
+                showNotification("No se pudieron obtener los productos para el ajuste de stock.", "danger");
+            }
+        }
+
+        window.updateDeductSizesDropdown = function() {
+            const selectProd = document.getElementById('deductProductId');
+            const selectSize = document.getElementById('deductSize');
+
+            if (!selectProd || !selectSize) return;
+
+            const prodId = parseInt(selectProd.value);
+            const product = adminProductsCache.find(p => p.id === prodId);
+
+            if (!product || !product.product_sizes || product.product_sizes.length === 0) {
+                selectSize.innerHTML = '<option value="">Sin tallas registradas</option>';
+                updateDeductStockPreview();
+                return;
+            }
+
+            selectSize.innerHTML = product.product_sizes.map(s => `<option value="${s.size}">Talla ${s.size} (${s.stock} disp.)</option>`).join('');
+            updateDeductStockPreview();
+        };
+
+        window.updateDeductStockPreview = function() {
+            const selectProd = document.getElementById('deductProductId');
+            const selectSize = document.getElementById('deductSize');
+            const previewEl = document.getElementById('currentStockPreview');
+
+            if (!selectProd || !selectSize || !previewEl) return;
+
+            const prodId = parseInt(selectProd.value);
+            const selectedSize = selectSize.value;
+
+            const product = adminProductsCache.find(p => p.id === prodId);
+            if (!product || !product.product_sizes) {
+                previewEl.textContent = 'Stock actual: --';
+                return;
+            }
+
+            const sizeObj = product.product_sizes.find(s => s.size === selectedSize);
+            const currentStock = sizeObj ? sizeObj.stock : 0;
+
+            previewEl.textContent = `Stock actual: ${currentStock} unidades`;
+        };
+
+        window.handleStockAdjustment = async function(event) {
+            event.preventDefault();
+
+            const mode = document.getElementById('stockOperationMode').value;
+            const btn = document.getElementById('btnDeductStock');
+            const selectProd = document.getElementById('deductProductId');
+            const selectSize = document.getElementById('deductSize');
+            const inputQty = document.getElementById('deductQuantity');
+
+            const productId = parseInt(selectProd.value);
+            const size = selectSize.value;
+            const qtyInput = parseInt(inputQty.value);
+
+            if (!productId || !size || qtyInput <= 0) {
+                showNotification("Por favor, selecciona un producto, una talla válida y una cantidad.", "danger");
+                return;
+            }
+
+            const originalText = btn.innerHTML;
+
+            try {
+                btn.disabled = true;
+                btn.classList.add('opacity-50', 'cursor-not-allowed');
+                btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Procesando...`;
+                if (window.lucide) lucide.createIcons();
+
+                const { data: currentSizeRecord } = await supabaseClient
+                    .from('product_sizes')
+                    .select('id, stock')
+                    .eq('product_id', productId)
+                    .eq('size', size)
+                    .maybeSingle();
+
+                let recordId = currentSizeRecord?.id;
+                let currentStock = currentSizeRecord?.stock ?? 0;
+
+                if (!currentSizeRecord) {
+                    const { data: newRecord, error: insertError } = await supabaseClient
+                        .from('product_sizes')
+                        .insert([{ product_id: productId, size: size, stock: 0 }])
+                        .select()
+                        .single();
+
+                    if (insertError) throw insertError;
+                    recordId = newRecord.id;
+                    currentStock = 0;
+                }
+
+                let newStock = 0;
+                if (mode === 'deduct') {
+                    if (currentStock < qtyInput) {
+                        throw new Error(`Stock insuficiente. Solo hay ${currentStock} unid. disponibles en talla ${size}.`);
+                    }
+                    newStock = currentStock - qtyInput;
+                } else {
+                    newStock = currentStock + qtyInput;
+                }
+
+                const { data: updatedData, error: updateError } = await supabaseClient
+                    .from('product_sizes')
+                    .update({ stock: newStock })
+                    .eq('id', recordId)
+                    .select();
+
+                if (updateError) throw updateError;
+
+                if (!updatedData || updatedData.length === 0) {
+                    throw new Error("No se pudo actualizar. Revisa las políticas de RLS en Supabase.");
+                }
+
+                const actionText = mode === 'add' ? 'sumaron' : 'descontaron';
+                showNotification(`¡Inventario actualizado! Se ${actionText} ${qtyInput} unid. (${size}). Nuevo stock: ${newStock}.`, "success");
+                
+                await loadProductsForDeductSelect();
+                inputQty.value = 1;
+
+            } catch (err) {
+                console.error("Error al ajustar stock:", err);
+                showNotification(err.message || "Error al actualizar el stock.", "danger");
+            } finally {
+                btn.disabled = false;
+                btn.classList.remove('opacity-50', 'cursor-not-allowed');
+                btn.innerHTML = originalText;
+                if (window.lucide) lucide.createIcons();
+            }
+        };
+
+        window.promptDeleteProductConfirmation = function() {
+            const select = document.getElementById('deleteSelectProductId');
+            const prodId = parseInt(select.value);
+
+            if (!prodId) {
+                showNotification("Por favor selecciona un producto para eliminar.", "danger");
+                return;
+            }
+
+            const product = adminProductsCache.find(p => p.id === prodId);
+            if (!product) return;
+
+            productToDeleteId = prodId;
+
+            const nameEl = document.getElementById('deleteProductNameText');
+            if (nameEl) nameEl.textContent = product.title;
+
+            const modal = document.getElementById('deleteProductConfirmModal');
+            if (modal) modal.classList.remove('hidden');
+        };
+
+        window.closeDeleteProductConfirmModal = function() {
+            productToDeleteId = null;
+            const modal = document.getElementById('deleteProductConfirmModal');
+            if (modal) modal.classList.add('hidden');
+        };
+
+        window.executeFullProductDeletion = async function() {
+            if (!productToDeleteId) return;
+
+            const btn = document.getElementById('btnConfirmDeleteProduct');
+            const originalHTML = btn ? btn.innerHTML : '';
+
+            try {
+                if (btn) {
+                    btn.disabled = true;
+                    btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Borrando...`;
+                    if (window.lucide) lucide.createIcons();
+                }
+
+                await supabaseClient
+                    .from('product_sizes')
+                    .delete()
+                    .eq('product_id', productToDeleteId);
+
+                await supabaseClient
+                    .from('cart_items')
+                    .delete()
+                    .eq('product_id', productToDeleteId);
+
+                const { error: deleteError } = await supabaseClient
+                    .from('products')
+                    .delete()
+                    .eq('id', productToDeleteId);
+
+                if (deleteError) throw deleteError;
+
+                showNotification("¡Producto eliminado por completo con éxito!", "success");
+                closeDeleteProductConfirmModal();
+
+                await loadProductsForDeductSelect();
+
+            } catch (err) {
+                console.error("Error al eliminar el producto por completo:", err);
+                showNotification(err.message || "No se pudo eliminar el producto.", "danger");
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = originalHTML;
+                    if (window.lucide) lucide.createIcons();
+                }
+            }
+        };
+
+        window.handleProductCreation = async function(event) {
+            event.preventDefault();
+
+            const btn = document.getElementById('btnPublishProduct');
+            const originalText = btn.innerHTML;
+
+            try {
+                btn.disabled = true;
+                btn.classList.add('opacity-50', 'cursor-not-allowed');
+                btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Subiendo e Insertando...`;
+                if (window.lucide) lucide.createIcons();
+
+                const title = document.getElementById('pTitle').value.trim();
+                const category = document.getElementById('pCategory').value;
+                const price = parseFloat(document.getElementById('pPrice').value);
+                const imageFile = document.getElementById('pImageFile').files[0];
+
+                const sizesToInsertData = window.getDynamicSizesData ? window.getDynamicSizesData() : [];
+
+                if (!category) throw new Error("Debes seleccionar una categoría válida.");
+                if (!imageFile) throw new Error("Debes seleccionar una imagen para la prenda.");
+                if (sizesToInsertData.length === 0) throw new Error("Debes marcar y configurar al menos una talla para este producto.");
+
+                const fileExt = imageFile.name.split('.').pop();
+                const fileName = `${Date.now()}_${Math.random().toString(36).substring(2)}.${fileExt}`;
+                const filePath = `items/${fileName}`;
+
+                const { error: uploadError } = await supabaseClient.storage
+                    .from('products')
+                    .upload(filePath, imageFile);
+
+                if (uploadError) throw new Error("Error al subir imagen a Storage: " + uploadError.message);
+
+                const { data: { publicUrl } } = supabaseClient.storage
+                    .from('products')
+                    .getPublicUrl(filePath);
+
+                let newProduct = null;
+                let productError = null;
+
+                const tryInsertArray = await supabaseClient
+                    .from('products')
+                    .insert([{ title, category: [category], price_usd: price, image_url: publicUrl }])
+                    .select()
+                    .single();
+
+                if (tryInsertArray.error) {
+                    const tryInsertText = await supabaseClient
+                        .from('products')
+                        .insert([{ title, category: category, price_usd: price, image_url: publicUrl }])
+                        .select()
+                        .single();
+                    
+                    newProduct = tryInsertText.data;
+                    productError = tryInsertText.error;
+                } else {
+                    newProduct = tryInsertArray.data;
+                }
+
+                if (productError) throw new Error("Error al guardar producto: " + productError.message);
+
+                const sizesToInsert = sizesToInsertData.map(item => ({
+                    product_id: newProduct.id,
+                    size: item.size,
+                    stock: item.stock
+                }));
+
+                const { error: sizesError } = await supabaseClient
+                    .from('product_sizes')
+                    .insert(sizesToInsert);
+
+                if (sizesError) throw new Error("Error al registrar inventario de tallas: " + sizesError.message);
+
+                showNotification("¡Producto publicado e inventario actualizado con éxito!", "success");
+                document.getElementById('createProductForm').reset();
+                await loadSizesForProductCreation();
+                
+                await loadProductsForDeductSelect();
+
+            } catch (error) {
+                console.error("Error al publicar producto:", error);
+                showNotification(error.message, "danger");
+            } finally {
+                btn.disabled = false;
+                btn.classList.remove('opacity-50', 'cursor-not-allowed');
+                btn.innerHTML = originalText;
+                if (window.lucide) lucide.createIcons();
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', initAdminSystem);
+    </script>
+</body>
+</html>

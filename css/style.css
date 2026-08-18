@@ -1,0 +1,47 @@
+* {
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+}
+
+:root {
+  color-scheme: light dark;
+
+  /* === COLORES DE MARCA / BRAND === */
+  --brand-light: #decff6;
+  --brand-dark: #8b3eae;
+  --brand-hover: #732c93;
+
+  /* === FONDOS Y SUPERFICIES === */
+  --bg-page-light: #fcfbfe;
+  --bg-page-dark: #0f0d15;
+
+  --bg-card-light: #ffffff;
+  --bg-card-dark: #181524;
+
+  --bg-input-light: #f9fafb;
+  --bg-input-dark: #13111c;
+
+  /* === TEXTOS === */
+  --text-main-light: #1f2937;
+  --text-main-dark: #f3f4f6;
+
+  --text-muted-light: #6b7280;
+  --text-muted-dark: #9ca3af;
+
+  /* === BORDES === */
+  --border-light: #e5e7eb;
+  --border-dark: #2a243a;
+
+  --brand-primary: light-dark(var(--brand-dark), var(--brand-light));
+  --bg-page: light-dark(var(--bg-page-light), var(--bg-page-dark));
+  --bg-card: light-dark(var(--bg-card-light), var(--bg-card-dark));
+  --bg-input: light-dark(var(--bg-input-light), var(--bg-input-dark));
+  --text-primary: light-dark(var(--text-main-light), var(--text-main-dark));
+  --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+  --color-border: light-dark(var(--border-light), var(--border-dark));
+}
+
+body {
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  min-height: 100vh;
+}

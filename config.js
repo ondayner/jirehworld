@@ -1,0 +1,2 @@
+const SUPABASE_URL = "https://rmpkpbkamfxuydpylfwt.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJtcGtwYmthbWZ4dXlkcHlsZnd0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY5OTAyMzYsImV4cCI6MjEwMjU2NjIzNn0.QCoji8cifpO_lS_hu0Ig-su9--1hKEza9yqbXaCf4TY";

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="../img/logoJirehWorld-sin.png">
+    
+    <title>Política de Privacidad y Términos de Servicio - JirehWorld</title>
+    <style>
+        * {
+            font-family: "Inter", system-ui, -apple-system, sans-serif;
+            box-sizing: border-box;
+        }
+
+        :root {
+            color-scheme: light dark;
+
+            /* === COLORES DE MARCA / BRAND === */
+            --brand-light: #decff6;
+            --brand-dark: #8b3eae;
+            --brand-hover: #732c93;
+
+            /* === FONDOS Y SUPERFICIES === */
+            --bg-page-light: #fcfbfe;
+            --bg-page-dark: #0f0d15;
+
+            --bg-card-light: #ffffff;
+            --bg-card-dark: #181524;
+
+            --bg-input-light: #f9fafb;
+            --bg-input-dark: #13111c;
+
+            /* === TEXTOS === */
+            --text-main-light: #1f2937;
+            --text-main-dark: #f3f4f6;
+
+            --text-muted-light: #6b7280;
+            --text-muted-dark: #9ca3af;
+
+            /* === BORDES === */
+            --border-light: #e5e7eb;
+            --border-dark: #2a243a;
+
+            --brand-primary: light-dark(var(--brand-dark), var(--brand-light));
+            --bg-page: light-dark(var(--bg-page-light), var(--bg-page-dark));
+            --bg-card: light-dark(var(--bg-card-light), var(--bg-card-dark));
+            --bg-input: light-dark(var(--bg-input-light), var(--bg-input-dark));
+            --text-primary: light-dark(var(--text-main-light), var(--text-main-dark));
+            --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+            --color-border: light-dark(var(--border-light), var(--border-dark));
+        }
+
+        body {
+            background-color: var(--bg-page);
+            color: var(--text-primary);
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background-color: var(--bg-card);
+            border-radius: 12px;
+            padding: 40px;
+            border: 1px solid var(--color-border);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+            margin-top: 20px;
+            margin-bottom: 20px;
+        }
+
+        header {
+            border-bottom: 1px solid var(--color-border);
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: var(--brand-primary);
+            font-size: 2rem;
+            margin-bottom: 5px;
+            margin-top: 0;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        nav {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        nav button {
+            background-color: var(--bg-input);
+            border: 1px solid var(--color-border);
+            color: var(--text-primary);
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        nav button.active, nav button:hover {
+            background-color: var(--brand-primary);
+            color: var(--bg-page-light);
+            border-color: var(--brand-primary);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        h2 {
+            color: var(--brand-primary);
+            font-size: 1.4rem;
+            margin-top: 25px;
+            border-left: 3px solid var(--brand-primary);
+            padding-left: 10px;
+        }
+
+        p, ul {
+            color: var(--text-muted);
+            font-size: 1rem;
+        }
+
+        ul {
+            padding-left: 20px;
+        }
+
+        li {
+            margin-bottom: 8px;
+        }
+
+        .highlight {
+            background-color: var(--bg-input);
+            border: 1px solid var(--brand-primary);
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            color: var(--text-primary);
+        }
+
+        footer {
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid var(--color-border);
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>JirehWorld</h1>
+            <div class="subtitle">Documentación Legal y Privacidad | Última actualización: Agosto 2026</div>
+        </header>
+
+        <nav>
+            <button id="btn-privacy" class="active" onclick="switchTab('privacy')">Política de Privacidad</button>
+            <button id="btn-terms" onclick="switchTab('terms')">Términos y Condiciones</button>
+        </nav>
+
+        <!-- SECCIÓN PRIVACIDAD -->
+        <div id="privacy" class="tab-content active">
+            <h2>1. Información que Recopilamos</h2>
+            <p>Al registrarte e interactuar con JirehWorld, recopilamos únicamente los datos necesarios para brindar nuestros servicios:</p>
+            <ul>
+                <li><strong>Datos de Identificación:</strong> Correo electrónico y contraseña (esta última procesada de forma encriptada).</li>
+                <li><strong>Datos de Perfil/Uso:</strong> Información generada voluntariamente dentro de la plataforma (compras, registros de usuario, configuraciones).</li>
+            </ul>
+
+            <h2>2. Uso de Almacenamiento Local (No Cookies HTTP)</h2>
+            <div class="highlight">
+                <strong>Aviso sobre Cookies:</strong> JirehWorld no utiliza cookies HTTP de rastreo, analítica ni publicidad. Toda la persistencia de sesión se gestiona a través de la API <code>localStorage</code> del navegador mediante nuestro proveedor de infraestructura (Supabase).
+            </div>
+            <p>El almacenamiento local permite mantener activa tu sesión sin necesidad de reintroducir tus credenciales en cada visita.</p>
+
+            <h2>3. Proveedores de Servicios (Backend)</h2>
+            <p>Utilizamos <strong>Supabase</strong> como infraestructura backend de base de datos y autenticación. Tus datos de autenticación se procesan cumpliendo con estándares de seguridad modernos como Row Level Security (RLS) y encriptación de claves.</p>
+
+            <h2>4. Protección de Datos</h2>
+            <p>No vendemos, alquilamos ni compartimos tus datos personales con terceros para fines comerciales o publicitarios.</p>
+
+            <h2>5. Derechos del Usuario</h2>
+            <p>Tienes derecho a solicitar la rectificación o eliminación total de tu cuenta y datos asociados en cualquier momento.</p>
+        </div>
+
+        <!-- SECCIÓN TÉRMINOS -->
+        <div id="terms" class="tab-content">
+            <h2>1. Aceptación de los Términos</h2>
+            <p>Al acceder y utilizar JirehWorld, aceptas estar sujeto a los presentes Términos y Condiciones. Si no estás de acuerdo con alguna parte, te sugerimos no utilizar la plataforma.</p>
+
+            <h2>2. Uso de la Cuenta</h2>
+            <ul>
+                <li>Eres responsable de mantener la confidencialidad de tus credenciales de acceso.</li>
+                <li>Queda prohibido el uso del servicio para actividades ilícitas, intentos de intrusión o sobrecarga de infraestructura.</li>
+            </ul>
+
+            <h2>3. Propiedad Intelectual</h2>
+            <p>El diseño, código fuente, logotipos e interfaz de JirehWorld son propiedad exclusiva de la plataforma o se utilizan bajo licencias abiertas correspondientes.</p>
+
+            <h2>4. Limitación de Responsabilidad</h2>
+            <p>JirehWorld se proporciona "tal cual" y "según disponibilidad". Aunque implementamos medidas estrictas de seguridad, no nos hacemos responsables por interrupciones temporales del servicio derivadas de mantenimientos de red o proveedores externos.</p>
+
+            <h2>5. Modificaciones</h2>
+            <p>Nos reservamos el derecho de modificar estos términos en cualquier momento. El uso continuado del sitio constituirá tu aceptación de los cambios.</p>
+        </div>
+
+        <footer>
+            &copy; 2026 JirehWorld. Todos los derechos reservados.
+        </footer>
+    </div>
+
+    <script>
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('nav button').forEach(el => el.classList.remove('active'));
+
+            document.getElementById(tab).classList.add('active');
+            document.getElementById('btn-' + tab).classList.add('active');
+        }
+    </script>
+</body>
+</html>
